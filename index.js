@@ -6,13 +6,16 @@ const mongoose = require("mongoose");
 
 const start = async () => {
   if(!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-    throw new Error("JWT_SECRET cần ít nhất 32 ký tự ngẫu nhiên.");
+    throw new Error("JWT_SECRET chưa được cấu hình hoặc ngắn hơn 32 ký tự. Trên Render, vào Environment để đặt JWT_SECRET rồi Save and deploy; file .env ở máy local không tự được đưa lên Render.");
   }
+  console.log("Đang kết nối MongoDB...");
   await databaseConfig.connect();
   const app = require("./app");
+  console.log("Đang khởi tạo chỉ mục dữ liệu...");
   await Promise.all(Object.values(mongoose.models)
     .map(model => model.init()));
   const bookingHelper = require("./helpers/booking.helper");
+  console.log("Đang kiểm tra đơn hết hạn...");
   await bookingHelper.releaseExpired();
   const server = app.listen(process.env.PORT || 5000, () => console.log(
     `Website đang chạy ở cổng ${process.env.PORT || 5000}`));

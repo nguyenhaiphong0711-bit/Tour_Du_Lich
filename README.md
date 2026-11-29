@@ -22,7 +22,7 @@ Nếu nhóm tài khoản cũ thiếu các quyền mới này thì mục tương 
 
 ## Chạy dự án
 
-Yêu cầu Node.js 22 trở lên và MongoDB Atlas hoặc MongoDB replica set. Đặt tour, hoàn chỗ và xử lý thanh toán dùng transaction; MongoDB standalone không hỗ trợ các luồng này.
+Yêu cầu Node.js 22 hoặc 24 (Render dùng Node.js 24.22.1 theo `.node-version`) và MongoDB Atlas hoặc MongoDB replica set. Đặt tour, hoàn chỗ và xử lý thanh toán dùng transaction; MongoDB standalone không hỗ trợ các luồng này.
 
 ```bash
 npm ci
@@ -94,3 +94,25 @@ Tour active chưa có lịch hoặc hết chỗ vẫn được xem; kiểm tra l
 ## Logo trang chủ
 
 Vào Admin → Logo trang chủ (hoặc Cài đặt chung → Logo trang chủ), chọn ảnh rồi nhấn Lưu logo. Trang tại `/admin/setting/branding`, cần quyền setting-manage. PNG/JPG/WebP/GIF tối đa 5 MB, tải qua Cloudinary đang dùng cho ảnh tour. Logo dùng chung ở đầu/chân trang, tự co trong khung 180×60 px trên máy tính và 120×40 px trên điện thoại, giữ tỷ lệ và không cắt ảnh. Chưa có logo hoặc ảnh hỏng thì hiển thị tên website. Có thể gỡ ảnh bằng dấu × rồi lưu.
+
+## Sửa lỗi khởi động trên Render và Windows
+
+Build thành công không có nghĩa ứng dụng đã khởi động. Log `JWT_SECRET cần ít nhất 32 ký tự ngẫu nhiên` xuất hiện trước bước kết nối MongoDB và không liên quan đến upload logo.
+
+Trong Render, mở service → **Environment** → đặt `JWT_SECRET` bằng một khóa riêng ít nhất 32 ký tự, `DATABASE` bằng URI Atlas đang dùng và `WEBSITE_DOMAIN` bằng URL public của service. Chọn **Save and deploy**. Các biến chỉ có trong `.env` local không tự xuất hiện trên Render. Không commit `.env`. Thay khóa JWT khiến các phiên đăng nhập cũ cần đăng nhập lại.
+
+Tạo khóa trên máy bằng lệnh sau rồi dán kết quả vào Environment (không đưa kết quả vào source):
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Nếu Render đã đặt biến `NODE_VERSION`, đổi thành `24.22.1` hoặc bỏ biến đó để dùng `.node-version`; biến này có ưu tiên cao hơn file. Không dùng Node 26 cho bản này. Build command: `yarn install --frozen-lockfile`; start command: `yarn start`.
+
+Với lỗi local `querySrv ECONNREFUSED`, kiểm tra DNS/mạng hoặc thêm dòng dưới vào `.env` rồi khởi động lại:
+
+```dotenv
+MONGODB_DNS_SERVERS=1.1.1.1,8.8.8.8
+```
+
+Tùy chọn này chỉ thay DNS khi được khai báo; không thay URI, tài khoản hay dữ liệu. Mạng phải cho phép truy vấn DNS đến các địa chỉ đó. Nếu mạng chặn, lấy chuỗi `mongodb://` không dùng SRV trực tiếp từ Atlas; không tự đoán tên máy chủ. Lỗi xác thực hoặc IP Access List cần xử lý riêng, không được bỏ kiểm tra kết nối để ép ứng dụng chạy.
